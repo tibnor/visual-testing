@@ -19,19 +19,23 @@ function setup({ viewport = { width: 800, height: 600 } as { width: number; heig
 	const iframe = { locator: vi.fn((s: string) => ({ s, screenshot })), owner: () => owner }
 	const page = {
 		screenshot: vi.fn(async () => Buffer.from('')),
+		waitForLoadState: vi.fn(async () => {}),
 		viewportSize: vi.fn(() => viewport),
 		setViewportSize: vi.fn(async () => {}),
 	}
 	return { api: playwright({ page, iframe } as any), iframe, page, owner, container, el, screenshot }
 }
 
-it('passes mask locators and color to the subject screenshot', async () => {
-	const { api, screenshot } = setup()
+it('captures the whole runner page for a subject, with mask locators and color', async () => {
+	const { api, page, screenshot } = setup()
 	await api.takeScreenshot('/root', 'a.png', 'body', { mask: ['.t'], maskColor: 'red', timeout: 1 })
-	const arg = (screenshot.mock.calls[0] as any)[0]
+	expect(screenshot).not.toHaveBeenCalled()
+	expect(page.waitForLoadState).toHaveBeenCalledWith('networkidle')
+	const arg = (page.screenshot.mock.calls[0] as any)[0]
 	expect(arg.mask).toEqual([{ s: '.t', screenshot }])
 	expect(arg.maskColor).toBe('red')
 	expect(arg.timeout).toBe(1)
+	expect(arg.animations).toBe('disabled')
 })
 
 it('captures the test iframe instead of the runner page', async () => {

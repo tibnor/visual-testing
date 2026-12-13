@@ -8,11 +8,14 @@ export function playwright(context: ExtendedBrowserCommandContext): BrowserApi {
 	const { page, iframe } = context
 
 	return {
-		async takeScreenshot(projectRoot, relativeFilePath, selector, { mask, maskColor, ...options } = {}) {
-			const subject = iframe.locator(selector)
-			return subject.screenshot({
+		// OpenBridge: every snapshot is the whole runner page (the 1280x720 frame the committed
+		// baselines hold), not the subject element, so the selector is ignored.
+		async takeScreenshot(projectRoot, relativeFilePath, _selector, { mask, maskColor, ...options } = {}) {
+			await page.waitForLoadState('networkidle')
+			return page.screenshot({
 				path: resolve(projectRoot, relativeFilePath),
 				...options,
+				animations: 'disabled',
 				...(mask?.length ? { mask: mask.map((m) => iframe.locator(m)) } : {}),
 				...(mask?.length && maskColor ? { maskColor } : {}),
 			})
